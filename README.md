@@ -1,36 +1,167 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 근태 소명 요청 이메일 발송 시스템
 
-## Getting Started
+사내 인사팀을 위한 근태 소명 요청 이메일 일괄 발송 웹 애플리케이션입니다.
 
-First, run the development server:
+## 주요 기능
+
+- 엑셀 파일(.xlsx) 드래그 앤 드롭 업로드
+- 데이터 실시간 미리보기 및 검증
+- 이메일 일괄 발송 및 발송 상태 실시간 추적
+- 개별 발송 성공/실패 상태 표시
+
+## 기술 스택
+
+- **Framework**: Next.js 14 (App Router)
+- **Styling**: Tailwind CSS
+- **UI Library**: Shadcn UI
+- **Excel Parsing**: xlsx
+- **Email Service**: nodemailer (Gmail SMTP)
+- **Language**: TypeScript
+
+## 프로젝트 구조
+
+```
+attendance-email-app/
+├── app/
+│   ├── api/
+│   │   └── send-email/
+│   │       └── route.ts          # 이메일 발송 API
+│   ├── layout.tsx
+│   └── page.tsx                   # 메인 페이지
+├── components/
+│   ├── ui/                        # Shadcn UI 컴포넌트
+│   ├── FileUpload.tsx             # 파일 업로드 컴포넌트
+│   └── DataTable.tsx              # 데이터 테이블 컴포넌트
+├── types/
+│   └── index.ts                   # TypeScript 타입 정의
+└── .env.local                     # 환경 변수 (직접 생성 필요)
+```
+
+## 설치 및 실행
+
+### 1. 프로젝트 클론 및 의존성 설치
+
+```bash
+cd attendance-email-app
+npm install
+```
+
+### 2. 환경 변수 설정
+
+`.env.local` 파일을 프로젝트 루트에 생성하고 Gmail 설정을 입력합니다.
+
+```env
+GMAIL_USER=your-email@gmail.com
+GMAIL_APP_PASSWORD=your-16-digit-app-password
+```
+
+### Gmail 앱 비밀번호 생성 방법
+
+1. [Google 계정 관리](https://myaccount.google.com) 접속
+2. **보안** 탭 선택
+3. **2단계 인증** 활성화 (필수)
+4. 검색창에 "앱 비밀번호" 검색 후 선택
+5. 앱 선택: **메일**, 기기 선택: **기타** (예: "근태 시스템")
+6. 생성된 16자리 비밀번호를 복사하여 `.env.local`에 입력 (공백 제거)
+
+### 3. 개발 서버 실행
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+브라우저에서 [http://localhost:3000](http://localhost:3000) 접속
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 4. 프로덕션 빌드
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build
+npm start
+```
 
-## Learn More
+## 사용 방법
 
-To learn more about Next.js, take a look at the following resources:
+### 1. 엑셀 파일 준비
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+엑셀 파일은 다음 3개의 컬럼을 포함해야 합니다:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| 이름   | 이메일              | 근태불량내역                    |
+|--------|---------------------|-------------------------------|
+| 홍길동 | hong@example.com    | 2024년 1월 3일 지각 (30분)     |
+| 김철수 | kim@example.com     | 2024년 1월 5일 조퇴 (1시간)    |
 
-## Deploy on Vercel
+**중요 사항:**
+- 첫 번째 행은 반드시 헤더(컬럼명)여야 합니다
+- 컬럼명은 정확히 `이름`, `이메일`, `근태불량내역`이어야 합니다
+- 이메일 주소는 유효한 형식이어야 합니다
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### 2. 파일 업로드
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- 메인 화면의 업로드 영역에 엑셀 파일을 드래그 앤 드롭하거나 클릭하여 선택
+- 파일이 업로드되면 자동으로 데이터 검증 수행
+- 컬럼 누락 또는 이메일 형식 오류 시 알림 표시
+
+### 3. 데이터 확인
+
+- 업로드된 데이터가 테이블 형태로 표시됩니다
+- 각 행에는 "발송 대기" 상태 뱃지가 표시됩니다
+
+### 4. 이메일 발송
+
+- "전체 메일 발송" 버튼 클릭
+- 발송 확인 대화상자에서 확인
+- 발송 진행 상황이 실시간으로 업데이트됩니다:
+  - 발송 중 (파란색)
+  - 발송 완료 (초록색)
+  - 발송 실패 (빨간색)
+
+### 5. 결과 확인
+
+- 발송 완료 후 성공/실패 건수 요약 표시
+- 실패한 경우 오류 메시지 확인 가능
+
+## 이메일 템플릿
+
+발송되는 이메일은 다음과 같은 형식으로 구성됩니다:
+
+- **제목**: [근태 소명 요청] 근태 불량 내역 확인 요청
+- **내용**: 정중한 어조의 HTML 템플릿
+  - 수신자 이름 자동 삽입
+  - 근태 불량 내역 강조 표시
+  - 소명 자료 제출 안내
+
+## 에러 처리
+
+- **컬럼 누락**: 필수 컬럼이 없는 경우 업로드 거부
+- **이메일 형식 오류**: 유효하지 않은 이메일 주소 경고
+- **환경 변수 미설정**: API 호출 시 오류 메시지 반환
+- **발송 실패**: 개별 이메일 발송 실패 시 해당 행에 오류 표시
+
+## 보안 고려사항
+
+- `.env.local` 파일은 절대 Git에 커밋하지 마세요
+- Gmail 앱 비밀번호는 외부에 노출되지 않도록 주의하세요
+- 프로덕션 환경에서는 Vercel 등의 플랫폼 환경 변수 사용 권장
+
+## 트러블슈팅
+
+### 이메일 발송 실패
+
+1. `.env.local` 파일이 올바르게 설정되었는지 확인
+2. Gmail 2단계 인증이 활성화되었는지 확인
+3. 앱 비밀번호가 정확한지 확인 (16자리, 공백 없음)
+4. Gmail 계정 보안 설정에서 "보안 수준이 낮은 앱 액세스" 허용 여부 확인
+
+### 엑셀 파일 읽기 오류
+
+1. 파일 확장자가 `.xlsx`인지 확인
+2. 엑셀 파일이 손상되지 않았는지 확인
+3. 컬럼명이 정확한지 확인 (대소문자 구분 안 함, 띄어쓰기 주의)
+
+## 라이선스
+
+MIT
+
+## 기여
+
+이슈 및 풀 리퀘스트를 환영합니다.
