@@ -1,0 +1,116 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model BoardUrl {
+  id            Int       @id @default(autoincrement())
+  name          String
+  url           String    @unique
+  department    String
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  lastChecked   DateTime?
+  newPostsCount Int       @default(0)
+
+  selector      BoardSelector?
+  snapshots     PostSnapshot[]
+
+  @@map("board_urls")
+}
+
+model BoardSelector {
+  id             Int      @id @default(autoincrement())
+  url            String   @unique
+  postContainer  String
+  titleSelector  String
+  dateSelector   String?
+  linkSelector   String?
+  description    String?
+  analyzedAt     DateTime @default(now())
+
+  boardUrl       BoardUrl @relation(fields: [url], references: [url], onDelete: Cascade)
+
+  @@map("board_selectors")
+}
+
+model PostSnapshot {
+  id         Int      @id @default(autoincrement())
+  boardId    Int
+  title      String
+  url        String?
+  date       String?
+  createdAt  DateTime @default(now())  // 최초 발견 시각
+  lastSeenAt DateTime @default(now())  // 마지막으로 본 시각
+  isNew      Boolean  @default(true)   // 신규 공고 여부
+
+  board     BoardUrl @relation(fields: [boardId], references: [id], onDelete: Cascade)
+
+  @@index([boardId])
+  @@index([boardId, title])
+  @@map("post_snapshots")
+}
+
+// 실시간 알리미 전용 모델
+model RealtimeBoardUrl {
+  id            Int       @id @default(autoincrement())
+  name          String
+  url           String    @unique
+  department    String
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  lastChecked   DateTime?
+  newPostsCount Int       @default(0)
+
+  selector      RealtimeBoardSelector?
+  snapshots     RealtimePostSnapshot[]
+
+  @@map("realtime_board_urls")
+}
+
+model RealtimeBoardSelector {
+  id             Int      @id @default(autoincrement())
+  url            String   @unique
+  postContainer  String
+  titleSelector  String
+  dateSelector   String?
+  linkSelector   String?
+  description    String?
+  analyzedAt     DateTime @default(now())
+
+  boardUrl       RealtimeBoardUrl @relation(fields: [url], references: [url], onDelete: Cascade)
+
+  @@map("realtime_board_selectors")
+}
+
+model RealtimePostSnapshot {
+  id         Int      @id @default(autoincrement())
+  boardId    Int
+  title      String
+  url        String?
+  date       String?
+  createdAt  DateTime @default(now())  // 최초 발견 시각
+  lastSeenAt DateTime @default(now())  // 마지막으로 본 시각
+  isNew      Boolean  @default(true)   // 신규 공고 여부
+
+  board     RealtimeBoardUrl @relation(fields: [boardId], references: [id], onDelete: Cascade)
+
+  @@index([boardId])
+  @@index([boardId, title])
+  @@map("realtime_post_snapshots")
+}
+
+model RealtimeMonitoringConfig {
+  id        Int      @id @default(1)
+  isEnabled Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+
+  @@map("realtime_monitoring_config")
+}

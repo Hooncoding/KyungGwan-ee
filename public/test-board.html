@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>테스트 게시판 - 정부 공고 더미</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        h1 {
+            color: #333;
+            border-bottom: 3px solid #0066cc;
+            padding-bottom: 10px;
+        }
+        .notice {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .notice.pinned {
+            background: #fff9e6;
+            border-left: 4px solid #ff9800;
+        }
+        .notice-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #0066cc;
+            margin-bottom: 5px;
+        }
+        .notice-date {
+            font-size: 14px;
+            color: #666;
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            background: #ff5722;
+            color: white;
+            border-radius: 3px;
+            font-size: 12px;
+            margin-right: 5px;
+        }
+        .controls {
+            background: white;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+        button {
+            padding: 10px 20px;
+            background: #0066cc;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        button:hover {
+            background: #0052a3;
+        }
+        #newNoticeForm {
+            display: none;
+            margin-top: 10px;
+            padding: 15px;
+            background: #f0f0f0;
+            border-radius: 5px;
+        }
+        input[type="text"] {
+            width: 70%;
+            padding: 8px;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🏛️ 테스트 정부 공고 게시판</h1>
+
+    <div class="controls">
+        <button onclick="toggleNewNoticeForm()">신규 공고 추가</button>
+        <button onclick="removeLastNotice()">최신 공고 삭제</button>
+        <button onclick="location.reload()">페이지 새로고침</button>
+
+        <div id="newNoticeForm">
+            <input type="text" id="noticeTitle" placeholder="공고 제목을 입력하세요">
+            <button onclick="addNotice()">추가</button>
+            <button onclick="toggleNewNoticeForm()">취소</button>
+        </div>
+    </div>
+
+    <div id="board">
+        <div class="notice pinned">
+            <span class="badge">공지</span>
+            <div class="notice-title">
+                <a href="#1">【중요】2024년 정부지원사업 신청 안내 (상단고정)</a>
+            </div>
+            <div class="notice-date">2024.09.15</div>
+        </div>
+        <div class="notice" data-default="true">
+            <div class="notice-title">
+                <a href="#2">2025년 AI 기술개발 지원사업 공고</a>
+            </div>
+            <div class="notice-date">2024.12.28</div>
+        </div>
+        <div class="notice" data-default="true">
+            <div class="notice-title">
+                <a href="#3">2025년 스마트시티 구축사업 참여기업 모집</a>
+            </div>
+            <div class="notice-date">2024.12.27</div>
+        </div>
+        <div class="notice" data-default="true">
+            <div class="notice-title">
+                <a href="#4">디지털 전환 지원사업 설명회 개최 안내</a>
+            </div>
+            <div class="notice-date">2024.12.26</div>
+        </div>
+        <div class="notice" data-default="true">
+            <div class="notice-title">
+                <a href="#5">2025년 중소기업 R&D 과제 접수 시작</a>
+            </div>
+            <div class="notice-date">2024.12.25</div>
+        </div>
+        <div class="notice">
+            <div class="notice-title">
+                <a href="#6">신규 테스트 공고 - 블록체인 기술 지원사업</a>
+            </div>
+            <div class="notice-date">2024.12.31</div>
+        </div>
+        <div class="notice">
+            <div class="notice-title">
+                <a href="#7">테스트 게시글 입니다</a>
+            </div>
+            <div class="notice-date">2025.12.31</div>
+        </div>
+        <div class="notice">
+            <div class="notice-title">
+                <a href="#8">또 추가되었습니다</a>
+            </div>
+            <div class="notice-date">2025.12.31</div>
+        </div>
+        <!-- 사용자가 추가한 공고가 여기에 동적으로 추가됨 -->
+    </div>
+
+    <script>
+        let noticeCount = 5;
+        const STORAGE_KEY = 'test-board-notices';
+
+        // 페이지 로드 시 저장된 공고 복원 (localStorage에서 사용자가 추가한 공고만)
+        function loadNotices() {
+            const board = document.getElementById('board');
+            const defaultNotices = board.querySelectorAll('.notice[data-default]');
+            const lastDefaultNotice = defaultNotices[defaultNotices.length - 1];
+
+            // localStorage에서 사용자가 추가한 공고 가져오기
+            const saved = localStorage.getItem(STORAGE_KEY);
+            const userNotices = saved ? JSON.parse(saved) : [];
+
+            // 날짜순으로 정렬 (최신순)
+            userNotices.sort((a, b) => {
+                const dateA = new Date(a.date.replace(/\./g, '-'));
+                const dateB = new Date(b.date.replace(/\./g, '-'));
+                return dateB - dateA;
+            });
+
+            // 사용자 추가 공고만 DOM에 추가 (기본 공고 다음에)
+            userNotices.forEach(notice => {
+                const noticeHtml = `
+                    <div class="notice">
+                        <div class="notice-title">
+                            <a href="#${notice.id}">${notice.title}</a>
+                        </div>
+                        <div class="notice-date">${notice.date}</div>
+                    </div>
+                `;
+                if (lastDefaultNotice) {
+                    lastDefaultNotice.insertAdjacentHTML('afterend', noticeHtml);
+                }
+            });
+
+            if (userNotices.length > 0) {
+                noticeCount = Math.max(...userNotices.map(n => n.id), 5);
+            }
+        }
+
+        // 현재 공고 상태 저장 (기본 공고는 제외)
+        function saveNotices() {
+            const board = document.getElementById('board');
+            const notices = board.querySelectorAll('.notice:not(.pinned):not([data-default])');
+            const noticeData = [];
+
+            notices.forEach(notice => {
+                const title = notice.querySelector('.notice-title a').textContent;
+                const date = notice.querySelector('.notice-date').textContent;
+                const id = notice.querySelector('.notice-title a').getAttribute('href').substring(1);
+                noticeData.push({ id: parseInt(id), title, date });
+            });
+
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(noticeData));
+        }
+
+        function toggleNewNoticeForm() {
+            const form = document.getElementById('newNoticeForm');
+            form.style.display = form.style.display === 'none' ? 'block' : 'none';
+        }
+
+        async function addNotice() {
+            const titleInput = document.getElementById('noticeTitle');
+            const title = titleInput.value.trim();
+
+            if (!title) {
+                alert('제목을 입력해주세요.');
+                return;
+            }
+
+            try {
+                // 서버 API 호출하여 HTML 파일에 공고 추가
+                const response = await fetch('/api/test-board/add-notice', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ title }),
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || '공고 추가에 실패했습니다.');
+                }
+
+                titleInput.value = '';
+                toggleNewNoticeForm();
+                alert('새 공고가 추가되었습니다!\n페이지를 새로고침하면 확인할 수 있습니다.');
+
+                // 페이지 새로고침
+                location.reload();
+            } catch (error) {
+                console.error('Error adding notice:', error);
+                alert('공고 추가 중 오류가 발생했습니다: ' + error.message);
+            }
+        }
+
+        function removeLastNotice() {
+            const board = document.getElementById('board');
+            const notices = board.querySelectorAll('.notice:not(.pinned):not([data-default])');
+
+            if (notices.length === 0) {
+                alert('삭제할 공고가 없습니다.');
+                return;
+            }
+
+            notices[0].remove();
+            saveNotices();
+            alert('최신 공고가 삭제되었습니다.');
+        }
+
+        // 페이지 로드 시 저장된 공고 복원
+        window.addEventListener('DOMContentLoaded', loadNotices);
+    </script>
+</body>
+</html>
