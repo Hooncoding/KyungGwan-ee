@@ -1,167 +1,151 @@
-# 근태 소명 요청 이메일 발송 시스템
+# Attendance Email & Government Notice System v1.0
 
-사내 인사팀을 위한 근태 소명 요청 이메일 일괄 발송 웹 애플리케이션입니다.
+기업 출석 이메일 자동화 및 정부 공고 실시간 모니터링 시스템
 
 ## 주요 기능
 
-- 엑셀 파일(.xlsx) 드래그 앤 드롭 업로드
-- 데이터 실시간 미리보기 및 검증
-- 이메일 일괄 발송 및 발송 상태 실시간 추적
-- 개별 발송 성공/실패 상태 표시
+### 1. 출석 이메일 자동화 (Home > 출석 이메일 알리미)
+- Excel 파일 업로드를 통한 출석 현황 관리
+- 결석/조퇴 사원 자동 감지
+- 이메일 템플릿 생성 및 미리보기
+
+### 2. 정부 공고 크롤링 (HR > 정부 공고)
+- 수동 게시판 크롤링
+- 게시판 추가/삭제 관리
+- AI 기반 게시판 선택자 자동 분석
+- 공고 히스토리 관리
+
+### 3. 실시간 정부 공고 알리미 (HR > 실시간 정부 공고 알리미) - v1.0
+- 10분 간격 자동 크롤링
+- 신규 공고 실시간 감지 및 알림
+- 히스토리 기반 중복 제거
+- 공고 확인 처리 및 자동 정리 (30일)
+- 모니터링 상태 영속성 (서버 재시작 후에도 유지)
 
 ## 기술 스택
 
-- **Framework**: Next.js 14 (App Router)
+- **Framework**: Next.js 16.1.1 (App Router, Turbopack)
+- **Database**: Prisma ORM + SQLite
+- **Scheduling**: node-cron
+- **Web Scraping**: Cheerio
+- **AI**: Claude API (게시판 선택자 자동 분석)
+- **Animations**: Framer Motion
 - **Styling**: Tailwind CSS
-- **UI Library**: Shadcn UI
-- **Excel Parsing**: xlsx
-- **Email Service**: nodemailer (Gmail SMTP)
-- **Language**: TypeScript
+
+## 주요 성능 개선
+
+### v1.0에서 구현된 최적화
+1. **N+1 Query 해결**: 배치 쿼리를 통한 DB 호출 30-50배 감소
+2. **Concurrent Start Prevention**: 중복 크론 잡 생성 방지
+3. **URL Fallback Mechanism**: href 없는 게시판에 대한 자동 대응
+4. **Transaction-based Updates**: 데이터 일관성 보장
 
 ## 프로젝트 구조
 
-```
+\`\`\`
 attendance-email-app/
 ├── app/
-│   ├── api/
-│   │   └── send-email/
-│   │       └── route.ts          # 이메일 발송 API
-│   ├── layout.tsx
-│   └── page.tsx                   # 메인 페이지
-├── components/
-│   ├── ui/                        # Shadcn UI 컴포넌트
-│   ├── FileUpload.tsx             # 파일 업로드 컴포넌트
-│   └── DataTable.tsx              # 데이터 테이블 컴포넌트
-├── types/
-│   └── index.ts                   # TypeScript 타입 정의
-└── .env.local                     # 환경 변수 (직접 생성 필요)
-```
+│   ├── api/                    # API Routes
+│   │   ├── realtime-boards/    # 게시판 관리 API
+│   │   ├── realtime-monitor/   # 모니터링 API
+│   │   └── debug/              # 디버그 API
+│   ├── home/                   # 출석 이메일 페이지
+│   └── hr/                     # HR 관련 페이지
+│       ├── government-notice/  # 정부 공고 (수동)
+│       └── realtime-notice/    # 실시간 알리미 (자동)
+├── components/                 # 재사용 컴포넌트
+├── lib/
+│   ├── prisma.ts              # Prisma Client
+│   └── realtime-monitor.ts    # 모니터링 핵심 로직
+├── prisma/
+│   ├── schema.prisma          # DB 스키마
+│   └── dev.db                 # SQLite DB
+└── public/                    # 정적 파일
+\`\`\`
+
+## 데이터베이스 스키마
+
+### 실시간 모니터링 관련 테이블
+- \`realtime_board_urls\`: 모니터링할 게시판 목록
+- \`realtime_board_selectors\`: AI 분석된 CSS 선택자
+- \`realtime_post_snapshots\`: 공고 히스토리 (isNew 플래그 포함)
+- \`realtime_monitoring_config\`: 모니터링 상태 영속화
 
 ## 설치 및 실행
 
-### 1. 프로젝트 클론 및 의존성 설치
+### 필수 요구사항
+- Node.js 18 이상
+- npm 또는 yarn
 
-```bash
-cd attendance-email-app
+### 설치
+\`\`\`bash
 npm install
-```
+\`\`\`
 
-### 2. 환경 변수 설정
+### 환경 변수 설정
+\`.env\` 파일 생성:
+\`\`\`env
+DATABASE_URL="file:./prisma/dev.db"
+ANTHROPIC_API_KEY="your-claude-api-key"
+\`\`\`
 
-`.env.local` 파일을 프로젝트 루트에 생성하고 Gmail 설정을 입력합니다.
+### DB 마이그레이션
+\`\`\`bash
+npx prisma migrate dev
+\`\`\`
 
-```env
-GMAIL_USER=your-email@gmail.com
-GMAIL_APP_PASSWORD=your-16-digit-app-password
-```
-
-### Gmail 앱 비밀번호 생성 방법
-
-1. [Google 계정 관리](https://myaccount.google.com) 접속
-2. **보안** 탭 선택
-3. **2단계 인증** 활성화 (필수)
-4. 검색창에 "앱 비밀번호" 검색 후 선택
-5. 앱 선택: **메일**, 기기 선택: **기타** (예: "근태 시스템")
-6. 생성된 16자리 비밀번호를 복사하여 `.env.local`에 입력 (공백 제거)
-
-### 3. 개발 서버 실행
-
-```bash
+### 개발 서버 실행
+\`\`\`bash
 npm run dev
-```
+\`\`\`
 
-브라우저에서 [http://localhost:3000](http://localhost:3000) 접속
+브라우저에서 http://localhost:3000 접속
 
-### 4. 프로덕션 빌드
+## 주요 API 엔드포인트
 
-```bash
-npm run build
-npm start
-```
+### 실시간 모니터링
+- \`POST /api/realtime-monitor/toggle\` - 모니터링 시작/중지
+- \`GET /api/realtime-monitor/status\` - 모니터링 상태 조회
+- \`GET /api/realtime-monitor/new-notices\` - 신규 공고 목록
+- \`POST /api/realtime-monitor/mark-read\` - 공고 확인 처리
 
-## 사용 방법
+### 게시판 관리
+- \`GET /api/realtime-boards\` - 게시판 목록
+- \`POST /api/realtime-boards\` - 게시판 추가
+- \`DELETE /api/realtime-boards?id={id}\` - 게시판 삭제
+- \`POST /api/realtime-boards/analyze\` - AI 선택자 분석
 
-### 1. 엑셀 파일 준비
+## 실시간 모니터링 작동 원리
 
-엑셀 파일은 다음 3개의 컬럼을 포함해야 합니다:
+1. **게시판 등록**: AI가 자동으로 CSS 선택자 분석
+2. **즉시 크롤링**: 등록 직후 첫 크롤링 실행
+3. **스케줄링**: node-cron으로 10분마다 자동 실행
+4. **신규 감지**: 제목 기반 히스토리 비교
+5. **상태 관리**: DB에 isNew 플래그 저장
+6. **자동 정리**: 30일 이상 미노출 공고 자동 삭제
 
-| 이름   | 이메일              | 근태불량내역                    |
-|--------|---------------------|-------------------------------|
-| 홍길동 | hong@example.com    | 2024년 1월 3일 지각 (30분)     |
-| 김철수 | kim@example.com     | 2024년 1월 5일 조퇴 (1시간)    |
+## 알려진 제한사항
 
-**중요 사항:**
-- 첫 번째 행은 반드시 헤더(컬럼명)여야 합니다
-- 컬럼명은 정확히 `이름`, `이메일`, `근태불량내역`이어야 합니다
-- 이메일 주소는 유효한 형식이어야 합니다
+### v1.0
+- JavaScript 기반 SPA 게시판은 크롤링 불가 (SSR만 지원)
+- href 없는 게시판의 경우 게시판 메인 URL 제공
+- 크롤링 간격 10분 고정 (조정 불가)
 
-### 2. 파일 업로드
+## 향후 계획 (v1.1+)
 
-- 메인 화면의 업로드 영역에 엑셀 파일을 드래그 앤 드롭하거나 클릭하여 선택
-- 파일이 업로드되면 자동으로 데이터 검증 수행
-- 컬럼 누락 또는 이메일 형식 오류 시 알림 표시
-
-### 3. 데이터 확인
-
-- 업로드된 데이터가 테이블 형태로 표시됩니다
-- 각 행에는 "발송 대기" 상태 뱃지가 표시됩니다
-
-### 4. 이메일 발송
-
-- "전체 메일 발송" 버튼 클릭
-- 발송 확인 대화상자에서 확인
-- 발송 진행 상황이 실시간으로 업데이트됩니다:
-  - 발송 중 (파란색)
-  - 발송 완료 (초록색)
-  - 발송 실패 (빨간색)
-
-### 5. 결과 확인
-
-- 발송 완료 후 성공/실패 건수 요약 표시
-- 실패한 경우 오류 메시지 확인 가능
-
-## 이메일 템플릿
-
-발송되는 이메일은 다음과 같은 형식으로 구성됩니다:
-
-- **제목**: [근태 소명 요청] 근태 불량 내역 확인 요청
-- **내용**: 정중한 어조의 HTML 템플릿
-  - 수신자 이름 자동 삽입
-  - 근태 불량 내역 강조 표시
-  - 소명 자료 제출 안내
-
-## 에러 처리
-
-- **컬럼 누락**: 필수 컬럼이 없는 경우 업로드 거부
-- **이메일 형식 오류**: 유효하지 않은 이메일 주소 경고
-- **환경 변수 미설정**: API 호출 시 오류 메시지 반환
-- **발송 실패**: 개별 이메일 발송 실패 시 해당 행에 오류 표시
-
-## 보안 고려사항
-
-- `.env.local` 파일은 절대 Git에 커밋하지 마세요
-- Gmail 앱 비밀번호는 외부에 노출되지 않도록 주의하세요
-- 프로덕션 환경에서는 Vercel 등의 플랫폼 환경 변수 사용 권장
-
-## 트러블슈팅
-
-### 이메일 발송 실패
-
-1. `.env.local` 파일이 올바르게 설정되었는지 확인
-2. Gmail 2단계 인증이 활성화되었는지 확인
-3. 앱 비밀번호가 정확한지 확인 (16자리, 공백 없음)
-4. Gmail 계정 보안 설정에서 "보안 수준이 낮은 앱 액세스" 허용 여부 확인
-
-### 엑셀 파일 읽기 오류
-
-1. 파일 확장자가 `.xlsx`인지 확인
-2. 엑셀 파일이 손상되지 않았는지 확인
-3. 컬럼명이 정확한지 확인 (대소문자 구분 안 함, 띄어쓰기 주의)
+**Note**: v1.0은 아카이브되었으며, 실시간 알리미 기능은 폐기 예정입니다.
 
 ## 라이선스
 
-MIT
+This project is for internal use only.
 
-## 기여
+## 기여자
 
-이슈 및 풀 리퀘스트를 환영합니다.
+- Developer: Dylan
+- AI Assistant: Claude Sonnet 4.5
+
+---
+
+**Version**: 1.0  
+**Release Date**: 2026-01-09  
+**Status**: Archived
